@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+*.local
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.venv/
+
+# Keep generated US pronunciation MP3 assets for static GitHub Pages hosting
+!public/audio/
+!public/audio/**
