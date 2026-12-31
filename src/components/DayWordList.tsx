@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Plus, Star, Trash2, Volume2 } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Plus, Star, Trash2, Volume2, X } from 'lucide-react';
 import type { MaskMode, VocabWord, WordStatus } from '../types/vocab';
 
 interface DayWordListProps {
@@ -10,6 +10,8 @@ interface DayWordListProps {
   wordStatus: Record<string, WordStatus>;
   bookmarks: Set<string>;
   isBookmarksView: boolean;
+  collapsed: boolean;
+  onClosePanel: () => void;
   onSelectIndex: (idx: number) => void;
   onPronounceWord: (word: VocabWord) => void;
   onToggleBookmark: (wordStr: string) => void;
@@ -18,9 +20,9 @@ interface DayWordListProps {
 }
 
 const STATUS_LABEL: Record<WordStatus, string> = {
-  unknown: '몰라요',
-  unsure: '애매함',
-  mastered: '암기완료',
+  unknown: '몰라',
+  unsure: '애매',
+  mastered: '완료',
 };
 
 export function DayWordList({
@@ -31,6 +33,8 @@ export function DayWordList({
   wordStatus,
   bookmarks,
   isBookmarksView,
+  collapsed,
+  onClosePanel,
   onSelectIndex,
   onPronounceWord,
   onToggleBookmark,
@@ -43,6 +47,18 @@ export function DayWordList({
   const [colloc, setColloc] = useState('');
   const [exEn, setExEn] = useState('');
   const [exKo, setExKo] = useState('');
+
+  const activeRowRef = useRef<HTMLDivElement | null>(null);
+
+  // Smoothly keep active word visible inside the right panel scroll container
+  useEffect(() => {
+    if (!collapsed && activeRowRef.current) {
+      activeRowRef.current.scrollIntoView({
+        block: 'nearest',
+        behavior: 'smooth',
+      });
+    }
+  }, [activeWordStr, collapsed]);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -57,163 +73,173 @@ export function DayWordList({
   };
 
   return (
-    <section className="wordlist-section" aria-label="현재 덱 단어 목록">
-      <div className="wordlist-header">
+    <aside
+      className={`right-panel ${collapsed ? 'collapsed' : ''}`}
+      aria-label="현재 덱 단어 리스트"
+    >
+      <div className="right-panel-header">
         <h3 className="wordlist-title">
           <span>{title}</span>
-          <span className="wordlist-count">{words.length}단어</span>
+          <span className="wordlist-count">{words.length}</span>
         </h3>
 
-        {isBookmarksView && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {isBookmarksView && (
+            <button
+              type="button"
+              className="mini-pill-btn active"
+              onClick={() => setShowAdd((p) => !p)}
+            >
+              <Plus size={12} />
+              <span>추가</span>
+            </button>
+          )}
           <button
             type="button"
-            className="mini-pill-btn active"
-            onClick={() => setShowAdd((p) => !p)}
+            className="icon-action-btn right-close-desktop"
+            onClick={onClosePanel}
+            aria-label="단어 리스트 접기"
+            title="단어 리스트 접기 (L)"
           >
-            <Plus size={13} />
-            <span>단어 직접 추가</span>
+            <X size={15} />
           </button>
-        )}
+        </div>
       </div>
 
-      {isBookmarksView && showAdd && (
-        <form className="custom-form" onSubmit={handleSubmit}>
-          <div className="custom-form-grid">
-            <input
-              type="text"
-              className="form-input"
-              placeholder="영단어 (예: ubiquitous)"
-              value={w}
-              onChange={(e) => setW(e.target.value)}
-              required
-            />
-            <input
-              type="text"
-              className="form-input"
-              placeholder="한국어 뜻 (쉼표로 다의어 구분 가능)"
-              value={meaning}
-              onChange={(e) => setMeaning(e.target.value)}
-              required
-            />
-          </div>
-          <input
-            type="text"
-            className="form-input"
-            placeholder="자주 결합하는 어휘 (선택, 예: ubiquitous computing - 유비쿼터스 컴퓨팅)"
-            value={colloc}
-            onChange={(e) => setColloc(e.target.value)}
-          />
-          <div className="custom-form-grid">
-            <input
-              type="text"
-              className="form-input"
-              placeholder="영어 예문 (선택)"
-              value={exEn}
-              onChange={(e) => setExEn(e.target.value)}
-            />
-            <input
-              type="text"
-              className="form-input"
-              placeholder="예문 해석 (선택)"
-              value={exKo}
-              onChange={(e) => setExKo(e.target.value)}
-            />
-          </div>
-          <div className="custom-form-actions">
-            <span style={{ fontSize: 11.5, color: '#8d8d8d' }}>
-              추가한 단어의 발음은 브라우저 미국식(en-US) 음성으로 재생됩니다.
-            </span>
-            <div style={{ display: 'flex', gap: 8 }}>
+      <div className="right-panel-scroll">
+        {isBookmarksView && showAdd && (
+          <form className="custom-form" onSubmit={handleSubmit}>
+            <div className="custom-form-grid">
+              <input
+                type="text"
+                className="form-input"
+                placeholder="영단어 (예: ubiquitous)"
+                value={w}
+                onChange={(e) => setW(e.target.value)}
+                required
+              />
+              <input
+                type="text"
+                className="form-input"
+                placeholder="한국어 뜻 (쉼표로 다의어 구분)"
+                value={meaning}
+                onChange={(e) => setMeaning(e.target.value)}
+                required
+              />
+              <input
+                type="text"
+                className="form-input"
+                placeholder="결합 어휘 (선택, 예: ubiquitous computing - 뜻)"
+                value={colloc}
+                onChange={(e) => setColloc(e.target.value)}
+              />
+              <input
+                type="text"
+                className="form-input"
+                placeholder="영어 예문 (선택)"
+                value={exEn}
+                onChange={(e) => setExEn(e.target.value)}
+              />
+              <input
+                type="text"
+                className="form-input"
+                placeholder="예문 해석 (선택)"
+                value={exKo}
+                onChange={(e) => setExKo(e.target.value)}
+              />
+            </div>
+            <div className="custom-form-actions">
               <button type="button" className="btn-secondary" onClick={() => setShowAdd(false)}>
                 취소
               </button>
               <button type="submit" className="btn-primary">
-                저장하기
+                저장
               </button>
             </div>
-          </div>
-        </form>
-      )}
+          </form>
+        )}
 
-      {words.length > 0 && (
-        <div className="word-rows">
-          {words.slice(0, 120).map((item, idx) => {
-            const isActive = item.w === activeWordStr;
-            const st = wordStatus[item.w];
-            const isStarred = bookmarks.has(item.w);
-            const summaryDefs = item.m
-              .map((g) => `${g.pos} ${g.defs.slice(0, 2).join(', ')}`)
-              .join(' · ');
+        {words.length > 0 && (
+          <div className="word-rows">
+            {words.slice(0, 150).map((item, idx) => {
+              const isActive = item.w === activeWordStr;
+              const st = wordStatus[item.w];
+              const isStarred = bookmarks.has(item.w);
+              const summaryDefs = item.m
+                .map((g) => `${g.pos} ${g.defs.slice(0, 2).join(', ')}`)
+                .join(' · ');
 
-            return (
-              <div key={item.w} className={`word-row ${isActive ? 'active' : ''}`}>
-                <button
-                  type="button"
-                  className="row-speak-btn"
-                  onClick={() => onPronounceWord(item)}
-                  aria-label={`${item.w} 발음 듣기`}
-                  title="미국식 발음 듣기"
+              return (
+                <div
+                  key={item.w}
+                  ref={isActive ? activeRowRef : null}
+                  className={`word-row ${isActive ? 'active' : ''}`}
                 >
-                  <Volume2 size={14} />
-                </button>
-
-                <button
-                  type="button"
-                  className="row-main-btn"
-                  onClick={() => onSelectIndex(idx)}
-                >
-                  <div className="row-word-col">
-                    <span
-                      className={`row-headword ${
-                        maskMode === 'hide-word' && !isActive ? 'blurred' : ''
-                      }`}
-                    >
-                      {item.w}
-                    </span>
-                    {item.ipa && maskMode !== 'hide-word' && (
-                      <span className="row-ipa">{item.ipa}</span>
-                    )}
-                  </div>
-
-                  <span
-                    className={`row-defs ${
-                      maskMode === 'hide-meaning' && !isActive ? 'blurred' : ''
-                    }`}
-                  >
-                    {summaryDefs}
-                  </span>
-                </button>
-
-                <div className="row-actions">
-                  {st && (
-                    <span className={`status-mini-chip ${st === 'mastered' ? 'mastered' : ''}`}>
-                      {STATUS_LABEL[st]}
-                    </span>
-                  )}
                   <button
                     type="button"
-                    className={`icon-action-btn ${isStarred ? 'active' : ''}`}
-                    onClick={() => onToggleBookmark(item.w)}
-                    aria-label={isStarred ? '북마크 해제' : '북마크 저장'}
+                    className="row-speak-btn"
+                    onClick={() => onPronounceWord(item)}
+                    aria-label={`${item.w} 발음 듣기`}
+                    title="미국식 발음 듣기"
                   >
-                    <Star size={14} fill={isStarred ? 'currentColor' : 'none'} />
+                    <Volume2 size={13} />
                   </button>
-                  {item.isCustom && (
+
+                  <button
+                    type="button"
+                    className="row-main-btn"
+                    onClick={() => onSelectIndex(idx)}
+                  >
+                    <div className="row-word-col">
+                      <span
+                        className={`row-headword ${
+                          maskMode === 'hide-word' && !isActive ? 'blurred' : ''
+                        }`}
+                      >
+                        {item.w}
+                      </span>
+                    </div>
+
+                    <span
+                      className={`row-defs ${
+                        maskMode === 'hide-meaning' && !isActive ? 'blurred' : ''
+                      }`}
+                    >
+                      {summaryDefs}
+                    </span>
+                  </button>
+
+                  <div className="row-actions">
+                    {st && (
+                      <span className={`status-dot ${st === 'mastered' ? 'mastered' : ''}`}>
+                        {STATUS_LABEL[st]}
+                      </span>
+                    )}
                     <button
                       type="button"
-                      className="icon-action-btn"
-                      onClick={() => onDeleteCustomWord(item.w)}
-                      aria-label="직접 추가한 단어 삭제"
+                      className={`icon-action-btn ${isStarred ? 'active' : ''}`}
+                      onClick={() => onToggleBookmark(item.w)}
+                      aria-label={isStarred ? '북마크 해제' : '북마크 저장'}
                     >
-                      <Trash2 size={14} />
+                      <Star size={13} fill={isStarred ? 'currentColor' : 'none'} />
                     </button>
-                  )}
+                    {item.isCustom && (
+                      <button
+                        type="button"
+                        className="icon-action-btn"
+                        onClick={() => onDeleteCustomWord(item.w)}
+                        aria-label="직접 추가한 단어 삭제"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </section>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </aside>
   );
 }

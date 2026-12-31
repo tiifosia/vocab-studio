@@ -3,7 +3,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Flame,
+  List,
   Menu,
+  PanelLeft,
   Search,
   Shuffle,
   X,
@@ -57,6 +59,9 @@ export function App() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [focusedWordOverride, setFocusedWordOverride] = useState<VocabWord | null>(null);
 
+  // MacBook 14" pane toggles
+  const [leftCollapsed, setLeftCollapsed] = useState(false);
+  const [rightCollapsed, setRightCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -72,7 +77,7 @@ export function App() {
     toastTimerRef.current = window.setTimeout(() => {
       setToast(null);
       toastTimerRef.current = null;
-    }, 2100);
+    }, 2000);
   }, []);
 
   useEffect(() => {
@@ -134,7 +139,6 @@ export function App() {
     [trackWordsMap]
   );
 
-  // Status summary counts
   const statusBuckets = useMemo(() => {
     let unknown = 0;
     let unsure = 0;
@@ -166,7 +170,6 @@ export function App() {
     return Math.max(1, Math.min(saved, totalDaysForTrack));
   }, [store.activeDayByTrack, activeTrackId, totalDaysForTrack]);
 
-  // Base slice before status filter & shuffle
   const baseCollectionWords = useMemo<VocabWord[]>(() => {
     if (isTrackView) {
       const list = trackWordsMap[activeTrackId] ?? [];
@@ -215,7 +218,6 @@ export function App() {
     [baseCollectionWords, store.wordStatus]
   );
 
-  // Apply status filter (on track views) + optional shuffle
   const activeDeckWords = useMemo<VocabWord[]>(() => {
     if (focusedWordOverride) {
       return [focusedWordOverride];
@@ -234,7 +236,6 @@ export function App() {
 
     if (shuffleSeed === null) return filtered;
 
-    // Deterministic Fisher-Yates shuffle for current seed so status updates don't reshuffle wildly
     const arr = [...filtered];
     let s = shuffleSeed;
     for (let i = arr.length - 1; i > 0; i -= 1) {
@@ -252,7 +253,6 @@ export function App() {
     shuffleSeed,
   ]);
 
-  // Global search across all 5,400+ words
   const searchResults = useMemo<VocabWord[]>(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return [];
@@ -485,10 +485,26 @@ export function App() {
     [showToast]
   );
 
-  // Keyboard shortcuts
+  // MacBook Pro Keyboard Shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      // macOS Spotlight-style Cmd+K (or Ctrl+K) search shortcut
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+        return;
+      }
+
+      // macOS Cmd+\ sidebar toggle
+      if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
+        e.preventDefault();
+        setLeftCollapsed((p) => !p);
+        return;
+      }
+
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
       const inInput =
@@ -510,6 +526,12 @@ export function App() {
         return;
       }
 
+      if (e.key === '[') {
+        e.preventDefault();
+        setLeftCollapsed((p) => !p);
+        return;
+      }
+
       if (e.key === '?') {
         e.preventDefault();
         setShortcutsOpen((p) => !p);
@@ -521,6 +543,16 @@ export function App() {
       if (e.code === 'Space') {
         e.preventDefault();
         player.toggleReveal();
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (store.settings.maskMode !== 'show-all' && !player.isRevealed) {
+          player.toggleReveal();
+        } else {
+          player.goNext();
+        }
         return;
       }
 
@@ -565,6 +597,12 @@ export function App() {
         return;
       }
 
+      if (lower === 'l') {
+        e.preventDefault();
+        setRightCollapsed((p) => !p);
+        return;
+      }
+
       if (lower === 'b') {
         e.preventDefault();
         setStore((prev) => {
@@ -596,6 +634,7 @@ export function App() {
     player,
     shortcutsOpen,
     showToast,
+    store.settings.maskMode,
   ]);
 
   if (loading) {
@@ -619,42 +658,20 @@ export function App() {
     (t) => t.id === activeTrackId
   );
 
-  const headerInfo = (() => {
-    if (focusedWordOverride) {
-      return {
-        title: `검색 단어: ${focusedWordOverride.w}`,
-        subtitle: '전체 덱으로 돌아가려면 우측 ‘덱으로 복귀’ 버튼을 누르세요.',
-      };
-    }
-    if (isTrackView && activeTrackMeta) {
-      return {
-        title: `${activeTrackMeta.title} · Day ${String(activeDay).padStart(2, '0')}`,
-        subtitle: activeTrackMeta.subtitle,
-      };
-    }
+  const deckTitle = (() => {
+    if (focusedWordOverride) return `검색 단어 · ${focusedWordOverride.w}`;
+    if (isTrackView && activeTrackMeta) return activeTrackMeta.title;
     switch (store.activeCollection) {
       case 'review:unknown':
-        return {
-          title: '몰라요 집중 복습',
-          subtitle: '아직 외우지 못한 단어만 모아서 집중적으로 반복합니다.',
-        };
+        return '몰라요 집중 복습';
       case 'review:unsure':
-        return {
-          title: '애매함 다시 보기',
-          subtitle: '뜻이나 다의어가 헷갈렸던 단어를 확실히 다집니다.',
-        };
+        return '애매함 다시 보기';
       case 'review:bookmarks':
-        return {
-          title: '내 단어장',
-          subtitle: '별표(★)로 저장한 중요 어휘와 직접 추가한 나만의 영단어입니다.',
-        };
+        return '내 단어장';
       case 'review:mastered':
-        return {
-          title: '암기완료 보관함',
-          subtitle: '완벽히 외운 단어들을 다시 점검할 수 있습니다.',
-        };
+        return '암기완료 보관함';
       default:
-        return { title: 'Vocab Studio', subtitle: '' };
+        return 'Vocab Studio';
     }
   })();
 
@@ -690,6 +707,7 @@ export function App() {
         todayCount={todayStudiedSet.size}
         streak={streak}
         isOpen={drawerOpen}
+        desktopCollapsed={leftCollapsed}
         onClose={() => setDrawerOpen(false)}
         onSelectCollection={handleSelectCollection}
         onExportJson={handleExportJson}
@@ -702,136 +720,167 @@ export function App() {
 
       <main className="main-area">
         <div className="workspace-inner">
-          {/* Global 5,400+ Word Search */}
-          <div className="top-utility-row">
-            <div className="search-box-wrap">
-              <div className="search-input-row">
-                <Search size={15} color="#8d8d8d" />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  className="search-input"
-                  placeholder="5,400+ 전체 영단어 · 한국어 뜻 · 결합 어휘 검색 (단축키 /)"
-                  value={searchQuery}
-                  onFocus={() => setSearchFocused(true)}
-                  onBlur={() => window.setTimeout(() => setSearchFocused(false), 180)}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setSearchFocused(true);
-                  }}
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    className="search-clear-btn"
-                    onClick={() => setSearchQuery('')}
-                    aria-label="검색어 지우기"
-                  >
-                    <X size={14} />
-                  </button>
-                )}
-              </div>
+          {/* Unified MacBook Pro Slim Top Bar */}
+          <div className="cockpit-topbar">
+            <div className="topbar-left">
+              <button
+                type="button"
+                className={`pane-toggle-btn pane-toggle-desktop-only ${
+                  !leftCollapsed ? 'active' : ''
+                }`}
+                onClick={() => setLeftCollapsed((p) => !p)}
+                aria-label="좌측 사이드바 토글"
+                title="사이드바 접기/펴기 (⌘\ 또는 [)"
+              >
+                <PanelLeft size={15} />
+              </button>
 
-              {searchFocused && searchResults.length > 0 && (
-                <div className="search-dropdown" role="listbox" aria-label="검색 결과">
-                  {searchResults.map((item) => (
+              <h1 className="deck-title-compact">{deckTitle}</h1>
+
+              {!focusedWordOverride && isTrackView && (
+                <>
+                  <div className="inline-day-stepper">
                     <button
-                      key={item.w}
                       type="button"
-                      className="search-result-item"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        setFocusedWordOverride(item);
-                        setSearchQuery('');
-                        setSearchFocused(false);
-                        player.pronounceSpecific(item);
-                      }}
+                      className="day-step-btn"
+                      disabled={activeDay <= 1}
+                      onClick={() => handleSelectDay(activeDay - 1)}
+                      aria-label="이전 Day"
                     >
-                      <span className="search-result-word">
-                        <span>{item.w}</span>
-                        {item.ipa && <span className="search-result-ipa">{item.ipa}</span>}
-                      </span>
-                      <span className="search-result-meaning">
-                        {item.m[0]?.pos} {item.m[0]?.defs.slice(0, 2).join(', ')}
-                      </span>
+                      <ChevronLeft size={14} />
                     </button>
-                  ))}
-                </div>
+
+                    <select
+                      className="day-select"
+                      aria-label="Day 선택"
+                      value={activeDay}
+                      onChange={(e) => handleSelectDay(Number(e.target.value))}
+                    >
+                      {Array.from({ length: totalDaysForTrack }, (_, i) => i + 1).map((d) => (
+                        <option key={d} value={d}>
+                          Day {String(d).padStart(2, '0')} / {totalDaysForTrack}
+                        </option>
+                      ))}
+                    </select>
+
+                    <button
+                      type="button"
+                      className="day-step-btn"
+                      disabled={activeDay >= totalDaysForTrack}
+                      onClick={() => handleSelectDay(activeDay + 1)}
+                      aria-label="다음 Day"
+                    >
+                      <ChevronRight size={14} />
+                    </button>
+                  </div>
+
+                  <span className="day-progress-pill">
+                    암기 {dayMasteredCount}/{baseCollectionWords.length}
+                  </span>
+                </>
+              )}
+
+              {focusedWordOverride && (
+                <button
+                  type="button"
+                  className="mini-pill-btn active"
+                  onClick={() => setFocusedWordOverride(null)}
+                >
+                  덱으로 복귀
+                </button>
               )}
             </div>
 
-            {focusedWordOverride && (
+            <div className="topbar-right">
+              <div className="search-box-wrap">
+                <div className="search-input-row">
+                  <Search size={14} color="#8d8d8d" />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    className="search-input"
+                    placeholder="단어 · 뜻 · 결합 어휘 검색…"
+                    value={searchQuery}
+                    onFocus={() => setSearchFocused(true)}
+                    onBlur={() => window.setTimeout(() => setSearchFocused(false), 180)}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setSearchFocused(true);
+                    }}
+                  />
+                  {searchQuery ? (
+                    <button
+                      type="button"
+                      className="search-clear-btn"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="검색어 지우기"
+                    >
+                      <X size={13} />
+                    </button>
+                  ) : (
+                    <span className="search-kbd-hint">⌘K</span>
+                  )}
+                </div>
+
+                {searchFocused && searchResults.length > 0 && (
+                  <div className="search-dropdown" role="listbox" aria-label="검색 결과">
+                    {searchResults.map((item) => (
+                      <button
+                        key={item.w}
+                        type="button"
+                        className="search-result-item"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setFocusedWordOverride(item);
+                          setSearchQuery('');
+                          setSearchFocused(false);
+                          player.pronounceSpecific(item);
+                        }}
+                      >
+                        <span className="search-result-word">
+                          <span>{item.w}</span>
+                          {item.ipa && <span className="search-result-ipa">{item.ipa}</span>}
+                        </span>
+                        <span className="search-result-meaning">
+                          {item.m[0]?.pos} {item.m[0]?.defs.slice(0, 2).join(', ')}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
-                className="mini-pill-btn active"
-                onClick={() => setFocusedWordOverride(null)}
+                className={`pane-toggle-btn pane-toggle-desktop-only ${
+                  !rightCollapsed ? 'active' : ''
+                }`}
+                onClick={() => setRightCollapsed((p) => !p)}
+                aria-label="우측 단어 리스트 패널 토글"
+                title="단어 리스트 열기/접기 (L)"
               >
-                덱으로 복귀
+                <List size={15} />
               </button>
-            )}
-          </div>
-
-          <div className="deck-header">
-            <div>
-              <h1 className="deck-title">{headerInfo.title}</h1>
-              <p className="deck-subtitle">{headerInfo.subtitle}</p>
             </div>
           </div>
 
-          {!focusedWordOverride && isTrackView && (
-            <div className="day-controls-bar">
-              <div className="day-stepper">
-                <button
-                  type="button"
-                  className="day-step-btn"
-                  disabled={activeDay <= 1}
-                  onClick={() => handleSelectDay(activeDay - 1)}
-                  aria-label="이전 Day"
-                >
-                  <ChevronLeft size={16} />
-                </button>
-
-                <select
-                  className="day-select"
-                  aria-label="Day 선택"
-                  value={activeDay}
-                  onChange={(e) => handleSelectDay(Number(e.target.value))}
-                >
-                  {Array.from({ length: totalDaysForTrack }, (_, i) => i + 1).map((d) => (
-                    <option key={d} value={d}>
-                      Day {String(d).padStart(2, '0')} / {totalDaysForTrack}
-                    </option>
-                  ))}
-                </select>
-
-                <button
-                  type="button"
-                  className="day-step-btn"
-                  disabled={activeDay >= totalDaysForTrack}
-                  onClick={() => handleSelectDay(activeDay + 1)}
-                  aria-label="다음 Day"
-                >
-                  <ChevronRight size={16} />
-                </button>
-
-                <span className="day-progress-text">
-                  암기 {dayMasteredCount}/{baseCollectionWords.length}
-                </span>
-              </div>
-
+          {/* Slim Filter & Shortcut Strip */}
+          {!focusedWordOverride && (
+            <div className="sub-filter-bar">
               <div className="deck-filter-group">
-                {FILTER_PILLS.map((fp) => (
-                  <button
-                    key={fp.value}
-                    type="button"
-                    className={`mini-pill-btn ${
-                      store.settings.statusFilter === fp.value ? 'active' : ''
-                    }`}
-                    onClick={() => updateSettings({ statusFilter: fp.value })}
-                  >
-                    {fp.label}
-                  </button>
-                ))}
+                {isTrackView &&
+                  FILTER_PILLS.map((fp) => (
+                    <button
+                      key={fp.value}
+                      type="button"
+                      className={`mini-pill-btn ${
+                        store.settings.statusFilter === fp.value ? 'active' : ''
+                      }`}
+                      onClick={() => updateSettings({ statusFilter: fp.value })}
+                    >
+                      {fp.label}
+                    </button>
+                  ))}
                 <button
                   type="button"
                   className={`mini-pill-btn ${shuffleSeed !== null ? 'active' : ''}`}
@@ -840,13 +889,22 @@ export function App() {
                   }
                   title="카드 순서 섞기"
                 >
-                  <Shuffle size={12} />
+                  <Shuffle size={11} />
                   <span>셔플</span>
                 </button>
+              </div>
+
+              <div className="shortcut-strip" aria-hidden="true">
+                <span className="shortcut-strip-item"><kbd>Space</kbd> 뒤집기</span>
+                <span className="shortcut-strip-item"><kbd>V</kbd> 발음</span>
+                <span className="shortcut-strip-item"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 분류</span>
+                <span className="shortcut-strip-item"><kbd>A</kbd> 오토</span>
+                <span className="shortcut-strip-item"><kbd>L</kbd> 목록</span>
               </div>
             </div>
           )}
 
+          {/* Centerpiece Flashcard */}
           <FlashcardStage
             word={currentWord}
             currentIndex={player.currentIndex}
@@ -867,6 +925,7 @@ export function App() {
             onSetStatus={handleSetWordStatus}
           />
 
+          {/* Pinned Single-Row Control Dock */}
           <VocabControlBar
             disabled={activeDeckWords.length === 0}
             isAutoplaying={player.isAutoplaying}
@@ -888,36 +947,32 @@ export function App() {
             }
             onChangeSpeed={(autoplaySpeed: AutoplaySpeed) => updateSettings({ autoplaySpeed })}
           />
-
-          <div className="shortcut-strip" aria-hidden="true">
-            <span className="shortcut-strip-item"><kbd>Space</kbd> 뜻 뒤집기</span>
-            <span className="shortcut-strip-item"><kbd>V</kbd> 발음</span>
-            <span className="shortcut-strip-item"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 분류</span>
-            <span className="shortcut-strip-item"><kbd>A</kbd> 오토플레이</span>
-            <span className="shortcut-strip-item"><kbd>B</kbd> 가림모드</span>
-            <span className="shortcut-strip-item"><kbd>/</kbd> 검색</span>
-          </div>
-
-          <DayWordList
-            title={
-              store.activeCollection === 'review:bookmarks'
-                ? '내 단어장 목록'
-                : '현재 덱 단어 리스트'
-            }
-            words={activeDeckWords}
-            activeWordStr={currentWord?.w}
-            maskMode={store.settings.maskMode}
-            wordStatus={store.wordStatus}
-            bookmarks={bookmarkSet}
-            isBookmarksView={store.activeCollection === 'review:bookmarks'}
-            onSelectIndex={(idx) => player.jumpToIndex(idx, true)}
-            onPronounceWord={player.pronounceSpecific}
-            onToggleBookmark={handleToggleBookmark}
-            onAddCustomWord={handleAddCustomWord}
-            onDeleteCustomWord={handleDeleteCustomWord}
-          />
         </div>
       </main>
+
+      {/* Right Live Deck Inspector Panel */}
+      <DayWordList
+        title={
+          store.activeCollection === 'review:bookmarks'
+            ? '내 단어장'
+            : isTrackView
+              ? `Day ${String(activeDay).padStart(2, '0')} 목록`
+              : '복습 단어 목록'
+        }
+        words={activeDeckWords}
+        activeWordStr={currentWord?.w}
+        maskMode={store.settings.maskMode}
+        wordStatus={store.wordStatus}
+        bookmarks={bookmarkSet}
+        isBookmarksView={store.activeCollection === 'review:bookmarks'}
+        collapsed={rightCollapsed}
+        onClosePanel={() => setRightCollapsed(true)}
+        onSelectIndex={(idx) => player.jumpToIndex(idx, true)}
+        onPronounceWord={player.pronounceSpecific}
+        onToggleBookmark={handleToggleBookmark}
+        onAddCustomWord={handleAddCustomWord}
+        onDeleteCustomWord={handleDeleteCustomWord}
+      />
 
       <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 

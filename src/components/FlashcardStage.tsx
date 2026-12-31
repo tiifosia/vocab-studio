@@ -1,4 +1,4 @@
-import { Eye, Link2, Sparkles, Star, Volume2 } from 'lucide-react';
+import { BookOpen, Eye, Link2, Sparkles, Star, Volume2 } from 'lucide-react';
 import type { AutoplayPhase } from '../hooks/useVocabPlayer';
 import type { MaskMode, VocabWord, WordStatus } from '../types/vocab';
 import type { PronounceSource } from '../utils/audioEngine';
@@ -61,7 +61,7 @@ export function FlashcardStage({
   if (!word) {
     return (
       <div className="empty-stage">
-        <Sparkles size={26} color="#8d8d8d" />
+        <Sparkles size={24} color="#8d8d8d" />
         <p className="empty-title">현재 조건에 해당하는 단어가 없습니다</p>
         <p className="empty-desc">
           필터를 ‘전체’로 바꾸거나 다른 Day·트랙을 선택해 학습을 이어가 보세요.
@@ -70,7 +70,8 @@ export function FlashcardStage({
     );
   }
 
-  const effectiveRevealed = maskMode === 'show-all' ? (isAutoplaying ? isRevealed : true) : isRevealed;
+  const effectiveRevealed =
+    maskMode === 'show-all' ? (isAutoplaying ? isRevealed : true) : isRevealed;
   const showWord = maskMode !== 'hide-word' || effectiveRevealed;
   const showMeaning = maskMode === 'hide-word' || effectiveRevealed;
   const showExamplesAndCollocs = effectiveRevealed;
@@ -80,11 +81,18 @@ export function FlashcardStage({
   if (word.tr.includes('toeic') && !word.lv.includes('TOEIC')) trackLabels.push('토익 850+');
   if (word.tr.includes('poly') && !word.lv.includes('다의어')) trackLabels.push('다의어');
 
+  const deckPct = totalCount > 0 ? ((currentIndex + 1) / totalCount) * 100 : 0;
+  const hasExamples = showExamplesAndCollocs && word.ex.length > 0;
+
   return (
     <section
       className={`flashcard ${isAutoplaying ? 'autoplaying' : ''}`}
       aria-label="영단어 플래시카드"
     >
+      <div className="card-deck-progress-line" aria-hidden="true">
+        <div className="card-deck-progress-fill" style={{ width: `${deckPct}%` }} />
+      </div>
+
       <div className="card-top-bar">
         <div className="card-badges">
           <span className="badge-pill accent">{word.lv}</span>
@@ -99,17 +107,15 @@ export function FlashcardStage({
           </span>
         </div>
 
-        <div className="card-top-actions">
-          <button
-            type="button"
-            className={`star-btn ${isBookmarked ? 'active' : ''}`}
-            onClick={() => onToggleBookmark(word.w)}
-            aria-label={isBookmarked ? '내 단어장에서 제거' : '내 단어장에 저장'}
-            title={isBookmarked ? '북마크 해제 (S)' : '내 단어장에 저장 (S)'}
-          >
-            <Star size={16} fill={isBookmarked ? 'currentColor' : 'none'} />
-          </button>
-        </div>
+        <button
+          type="button"
+          className={`star-btn ${isBookmarked ? 'active' : ''}`}
+          onClick={() => onToggleBookmark(word.w)}
+          aria-label={isBookmarked ? '내 단어장에서 제거' : '내 단어장에 저장'}
+          title={isBookmarked ? '북마크 해제 (S)' : '내 단어장에 저장 (S)'}
+        >
+          <Star size={15} fill={isBookmarked ? 'currentColor' : 'none'} />
+        </button>
       </div>
 
       <div className="headword-block">
@@ -126,7 +132,7 @@ export function FlashcardStage({
               aria-label={`${word.w} 미국식 발음 듣기`}
               title="미국식 발음 듣기 (V)"
             >
-              <Volume2 size={17} />
+              <Volume2 size={16} />
               <span>발음 듣기</span>
             </button>
           </>
@@ -137,74 +143,83 @@ export function FlashcardStage({
             onClick={onToggleReveal}
           >
             <span>뜻을 보고 영단어를 떠올려 보세요</span>
-            <span style={{ fontSize: 12, color: '#8d8d8d' }}>Space · 정답 & 발음 확인</span>
+            <span style={{ fontSize: 11.5, color: '#8d8d8d' }}>Space · 정답 & 발음 확인</span>
           </button>
         )}
       </div>
 
-      {!showMeaning ? (
-        <button
-          type="button"
-          className="reveal-mask-box"
-          onClick={onToggleReveal}
-        >
-          <Eye size={22} />
-          <span className="reveal-mask-title">
-            클릭하거나 Space 키를 눌러 다의어 뜻 · 결합 어휘 · 예문 보기
-          </span>
-          <span className="reveal-mask-sub">
-            품사별 뜻 {word.m.reduce((n, g) => n + g.defs.length, 0)}개
-            {word.col?.length ? ` · 결합 어휘 ${word.col.length}개` : ''}
-            {word.ex.length ? ` · 예문 ${word.ex.length}개` : ''}
-          </span>
-        </button>
-      ) : (
-        <div className="card-details">
-          <div className="meanings-list">
-            {word.m.map((group) => (
-              <div key={group.pos} className="meaning-pos-group">
-                <span className="pos-tag">{group.pos}</span>
-                <ol className="defs-ol">
-                  {group.defs.map((def, idx) => (
-                    <li key={idx} className="def-item">
-                      {group.defs.length > 1 && <span className="def-num">{idx + 1}.</span>}
-                      <span>{def}</span>
-                    </li>
-                  ))}
-                </ol>
+      <div className="card-body-region">
+        {!showMeaning ? (
+          <button
+            type="button"
+            className="reveal-mask-box"
+            onClick={onToggleReveal}
+          >
+            <Eye size={20} />
+            <span className="reveal-mask-title">
+              클릭하거나 Space 키를 눌러 다의어 뜻 · 결합 어휘 · 예문 보기
+            </span>
+            <span className="reveal-mask-sub">
+              품사별 뜻 {word.m.reduce((n, g) => n + g.defs.length, 0)}개
+              {word.col?.length ? ` · 결합 어휘 ${word.col.length}개` : ''}
+              {word.ex.length ? ` · 예문 ${word.ex.length}개` : ''}
+            </span>
+          </button>
+        ) : (
+          <div className={`card-details-grid ${hasExamples ? '' : 'single-col'}`}>
+            <div className="card-col-left">
+              <div className="meanings-list">
+                {word.m.map((group) => (
+                  <div key={group.pos} className="meaning-pos-group">
+                    <span className="pos-tag">{group.pos}</span>
+                    <ol className="defs-ol">
+                      {group.defs.map((def, idx) => (
+                        <li key={idx} className="def-item">
+                          {group.defs.length > 1 && <span className="def-num">{idx + 1}.</span>}
+                          <span>{def}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
 
-          {!showExamplesAndCollocs ? (
-            <button
-              type="button"
-              className="hidden-word-prompt"
-              onClick={onToggleReveal}
-              style={{ justifyContent: 'center' }}
-            >
-              <span>클릭 또는 Space로 영단어 · 결합 어휘 · 예문 공개</span>
-            </button>
-          ) : (
-            <>
-              {word.col && word.col.length > 0 && (
-                <div className="colloc-section">
-                  <div className="section-micro-title">
-                    <Link2 size={12} />
-                    <span>자주 결합하는 어휘 (COLLOCATIONS)</span>
+              {!showExamplesAndCollocs ? (
+                <button
+                  type="button"
+                  className="hidden-word-prompt"
+                  onClick={onToggleReveal}
+                  style={{ justifyContent: 'center' }}
+                >
+                  <span>클릭 또는 Space로 영단어 · 결합 어휘 · 예문 공개</span>
+                </button>
+              ) : (
+                word.col &&
+                word.col.length > 0 && (
+                  <div className="colloc-section">
+                    <div className="section-micro-title">
+                      <Link2 size={11} />
+                      <span>자주 결합하는 어휘 (COLLOCATIONS)</span>
+                    </div>
+                    <div className="colloc-chips">
+                      {word.col.map((c, i) => (
+                        <div key={i} className="colloc-chip">
+                          <span className="colloc-phrase">{c.phrase}</span>
+                          <span className="colloc-meaning">{c.meaning}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <div className="colloc-chips">
-                    {word.col.map((c, i) => (
-                      <div key={i} className="colloc-chip">
-                        <span className="colloc-phrase">{c.phrase}</span>
-                        <span className="colloc-meaning">{c.meaning}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                )
               )}
+            </div>
 
-              {word.ex.length > 0 && (
+            {hasExamples && (
+              <div className="card-col-right">
+                <div className="section-micro-title">
+                  <BookOpen size={11} />
+                  <span>실전 예문 (EXAMPLES)</span>
+                </div>
                 <div className="examples-section">
                   {word.ex.map((ex, i) => (
                     <div key={i} className="example-card">
@@ -213,11 +228,11 @@ export function FlashcardStage({
                     </div>
                   ))}
                 </div>
-              )}
-            </>
-          )}
-        </div>
-      )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {isAutoplaying && (
         <div className="autoplay-progress-wrap">

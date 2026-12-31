@@ -2,8 +2,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
-  EyeOff,
-  Gauge,
   Pause,
   Play,
   Volume2,
@@ -58,8 +56,8 @@ export function VocabControlBar({
   onChangeSpeed,
 }: VocabControlBarProps) {
   return (
-    <section className="control-dock" aria-label="단어 학습 컨트롤">
-      <div className="transport-row">
+    <section className="control-dock-sleek" aria-label="단어 학습 컨트롤">
+      <div className="dock-group">
         <button
           type="button"
           className="transport-btn"
@@ -68,7 +66,7 @@ export function VocabControlBar({
           aria-label="이전 단어"
           title="이전 단어 (←)"
         >
-          <ChevronLeft size={20} />
+          <ChevronLeft size={17} />
         </button>
 
         <button
@@ -79,8 +77,32 @@ export function VocabControlBar({
           aria-label="뜻 뒤집기 / 펼치기"
           title="뜻 뒤집기 / 펼치기 (Space)"
         >
-          <Eye size={18} />
+          <Eye size={16} />
         </button>
+
+        <button
+          type="button"
+          className="transport-btn"
+          onClick={onPronounce}
+          disabled={disabled}
+          aria-label="미국식 발음 듣기"
+          title="발음 듣기 (V)"
+        >
+          <Volume2 size={16} />
+        </button>
+
+        <button
+          type="button"
+          className="transport-btn"
+          onClick={onNext}
+          disabled={disabled}
+          aria-label="다음 단어"
+          title="다음 단어 (→)"
+        >
+          <ChevronRight size={17} />
+        </button>
+
+        <span className="dock-divider" aria-hidden="true" />
 
         <button
           type="button"
@@ -92,101 +114,61 @@ export function VocabControlBar({
         >
           {isAutoplaying ? (
             <>
-              <Pause size={17} fill="currentColor" />
+              <Pause size={14} fill="currentColor" />
               <span>오토플레이 정지</span>
             </>
           ) : (
             <>
-              <Play size={17} fill="currentColor" />
-              <span>오토플레이 시작</span>
+              <Play size={14} fill="currentColor" />
+              <span>오토플레이</span>
             </>
           )}
         </button>
 
-        <button
-          type="button"
-          className="transport-btn"
-          onClick={onPronounce}
-          disabled={disabled}
-          aria-label="미국식 발음 듣기"
-          title="발음 듣기 (V)"
-        >
-          <Volume2 size={18} />
-        </button>
-
-        <button
-          type="button"
-          className="transport-btn"
-          onClick={onNext}
-          disabled={disabled}
-          aria-label="다음 단어"
-          title="다음 단어 (→)"
-        >
-          <ChevronRight size={20} />
-        </button>
+        <div className="segmented-pills" role="group" aria-label="오토플레이 속도">
+          {SPEED_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              className={`seg-pill ${autoplaySpeed === opt.value ? 'active' : ''}`}
+              onClick={() => onChangeSpeed(opt.value)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="params-grid">
-        <div className="param-group">
-          <div className="param-label">
-            <EyeOff size={12} />
-            <span>플래시카드 가림 모드 (B)</span>
-          </div>
-          <div className="pill-row" role="group" aria-label="가림 모드">
-            {MASK_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                className={`param-pill ${maskMode === opt.value ? 'active' : ''}`}
-                onClick={() => onChangeMaskMode(opt.value)}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+      <div className="dock-group">
+        <div className="segmented-pills" role="group" aria-label="가림 모드">
+          {MASK_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              className={`seg-pill ${maskMode === opt.value ? 'active' : ''}`}
+              onClick={() => onChangeMaskMode(opt.value)}
+              title="가림 모드 전환 (B)"
+            >
+              {opt.label}
+            </button>
+          ))}
         </div>
 
-        <div className="param-group">
-          <div className="param-label">
-            <Volume2 size={12} />
-            <span>미국식 단어 발음 설정</span>
-          </div>
-          <div className="pill-row">
-            <button
-              type="button"
-              className={`param-pill ${autoPronounce ? 'active' : ''}`}
-              onClick={onToggleAutoPronounce}
-            >
-              자동발음 {autoPronounce ? 'ON' : 'OFF'}
-            </button>
-            <button
-              type="button"
-              className={`param-pill ${pronounceTwice ? 'active' : ''}`}
-              onClick={onTogglePronounceTwice}
-            >
-              {pronounceTwice ? '2회 연속' : '1회 재생'}
-            </button>
-          </div>
-        </div>
+        <button
+          type="button"
+          className={`toggle-chip ${autoPronounce ? 'active' : ''}`}
+          onClick={onToggleAutoPronounce}
+        >
+          자동발음 {autoPronounce ? 'ON' : 'OFF'}
+        </button>
 
-        <div className="param-group">
-          <div className="param-label">
-            <Gauge size={12} />
-            <span>오토플레이 속도</span>
-          </div>
-          <div className="pill-row" role="group" aria-label="오토플레이 속도">
-            {SPEED_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                className={`param-pill ${autoplaySpeed === opt.value ? 'active' : ''}`}
-                onClick={() => onChangeSpeed(opt.value)}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <button
+          type="button"
+          className={`toggle-chip ${pronounceTwice ? 'active' : ''}`}
+          onClick={onTogglePronounceTwice}
+        >
+          {pronounceTwice ? '2회' : '1회'}
+        </button>
       </div>
     </section>
   );

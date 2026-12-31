@@ -33,6 +33,7 @@ interface SidebarProps {
   todayCount: number;
   streak: number;
   isOpen: boolean;
+  desktopCollapsed: boolean;
   onClose: () => void;
   onSelectCollection: (col: CollectionKey) => void;
   onExportJson: () => void;
@@ -59,6 +60,7 @@ export function Sidebar({
   todayCount,
   streak,
   isOpen,
+  desktopCollapsed,
   onClose,
   onSelectCollection,
   onExportJson,
@@ -80,7 +82,12 @@ export function Sidebar({
         onClick={onClose}
         aria-hidden="true"
       />
-      <aside className={`sidebar ${isOpen ? 'open' : ''}`} aria-label="단어장 탐색">
+      <aside
+        className={`sidebar ${isOpen ? 'open' : ''} ${
+          desktopCollapsed ? 'desktop-collapsed' : ''
+        }`}
+        aria-label="단어장 탐색"
+      >
         <div className="sidebar-header">
           <div className="brand-mark">
             <div className="brand-icon" aria-hidden="true">V</div>
@@ -95,7 +102,7 @@ export function Sidebar({
             onClick={onClose}
             aria-label="메뉴 닫기"
           >
-            <X size={16} />
+            <X size={15} />
           </button>
         </div>
 
@@ -109,7 +116,7 @@ export function Sidebar({
               </div>
             </div>
             <div className="streak-badge">
-              <Flame size={13} />
+              <Flame size={12} />
               <span>{streak}일 연속</span>
             </div>
           </div>
@@ -119,7 +126,7 @@ export function Sidebar({
           <div className="mastery-summary-row">
             <span>누적 암기완료</span>
             <span>
-              <strong>{masteredCount.toLocaleString()}</strong> / {totalWords.toLocaleString()}단어
+              <strong>{masteredCount.toLocaleString()}</strong> / {totalWords.toLocaleString()}
             </span>
           </div>
         </div>
@@ -141,7 +148,7 @@ export function Sidebar({
                   >
                     <span className="nav-item-main">
                       <span className="nav-item-icon">
-                        <Icon size={15} />
+                        <Icon size={14} />
                       </span>
                       <span className="nav-item-title">{tr.title}</span>
                     </span>
@@ -164,7 +171,7 @@ export function Sidebar({
               >
                 <span className="nav-item-main">
                   <span className="nav-item-icon">
-                    <AlertCircle size={15} />
+                    <AlertCircle size={14} />
                   </span>
                   <span className="nav-item-title">몰라요 집중 복습</span>
                 </span>
@@ -178,7 +185,7 @@ export function Sidebar({
               >
                 <span className="nav-item-main">
                   <span className="nav-item-icon">
-                    <HelpCircle size={15} />
+                    <HelpCircle size={14} />
                   </span>
                   <span className="nav-item-title">애매함 다시 보기</span>
                 </span>
@@ -193,7 +200,7 @@ export function Sidebar({
                 <span className="nav-item-main">
                   <span className="nav-item-icon">
                     <Star
-                      size={15}
+                      size={14}
                       fill={activeCollection === 'review:bookmarks' ? 'currentColor' : 'none'}
                     />
                   </span>
@@ -209,7 +216,7 @@ export function Sidebar({
               >
                 <span className="nav-item-main">
                   <span className="nav-item-icon">
-                    <CheckCircle2 size={15} />
+                    <CheckCircle2 size={14} />
                   </span>
                   <span className="nav-item-title">암기완료 보관함</span>
                 </span>
@@ -222,7 +229,7 @@ export function Sidebar({
         <div className="sidebar-footer">
           <div className="footer-btn-row">
             <button type="button" className="footer-btn" onClick={onExportJson}>
-              <Download size={13} />
+              <Download size={12} />
               <span>내보내기</span>
             </button>
             <button
@@ -230,7 +237,7 @@ export function Sidebar({
               className="footer-btn"
               onClick={() => fileInputRef.current?.click()}
             >
-              <Upload size={13} />
+              <Upload size={12} />
               <span>불러오기</span>
             </button>
           </div>
@@ -246,8 +253,8 @@ export function Sidebar({
             }}
           />
           <button type="button" className="footer-btn full" onClick={onOpenShortcuts}>
-            <Keyboard size={13} />
-            <span>키보드 단축키 (?)</span>
+            <Keyboard size={12} />
+            <span>단축키 안내 (?)</span>
           </button>
         </div>
       </aside>
